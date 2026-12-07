@@ -55,7 +55,7 @@ public final class HeartRateBroadcastService extends Service implements SensorEv
     private static final String CHANNEL_ID = "heart_broadcast";
     private static final int NOTIFICATION_ID = 4217;
     private static final long NOTIFICATION_INTERVAL_MILLIS = 5_000L;
-    private static final long FAST_ADVERTISING_WINDOW_MILLIS = 10_000L;
+    private static final long FAST_ADVERTISING_WINDOW_MILLIS = 30_000L;
     private static final long ADVERTISING_RESTART_DELAY_MILLIS = 120L;
     private static final long HEART_RATE_WAKE_DELAY_MILLIS = 900L;
     private static final long HEART_RATE_WAKE_RETRY_DELAY_MILLIS = 1_800L;
@@ -161,6 +161,30 @@ public final class HeartRateBroadcastService extends Service implements SensorEv
                 return;
             }
             useFastAdvertising = false;
+            BluetoothLeAdvertiser currentAdvertiser = advertiser;
+            advertiser = null;
+            advertising = false;
+            if (currentAdvertiser != null) {
+                try {
+                    currentAdvertiser.stopAdvertising(advertiseCallback);
+                } catch (SecurityException ignored) {
+                } catch (RuntimeException ignored) {
+                }
+            }
+            mainHandler.postDelayed(
+                HeartRateBroadcastService.this::startAdvertising,
+                ADVERTISING_RESTART_DELAY_MILLIS
+            );
+        }
+    };
+
+    private final Runnable advertisingRestoreRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!running || !connectedDevices.isEmpty()) {
+                return;
+            }
+            useFastAdvertising = true;
             BluetoothLeAdvertiser currentAdvertiser = advertiser;
             advertiser = null;
             advertising = false;
@@ -565,6 +589,10 @@ public final class HeartRateBroadcastService extends Service implements SensorEv
                 connectedDevices.remove(device);
                 subscribedDevices.remove(device);
                 batterySubscribedDevices.remove(device);
+                if (running && connectedDevices.isEmpty()) {
+                    mainHandler.removeCallbacks(advertisingRestoreRunnable);
+                    mainHandler.postDelayed(advertisingRestoreRunnable, 300L);
+                }
             }
             publish(advertising ? "广播中" : "正在启动广播");
         }
@@ -1113,6 +1141,7 @@ public final class HeartRateBroadcastService extends Service implements SensorEv
     private void releaseResources() {
         cancelHeartRateWake();
         mainHandler.removeCallbacks(advertisingDowngradeRunnable);
+        mainHandler.removeCallbacks(advertisingRestoreRunnable);
         useFastAdvertising = true;
         if (sensorManager != null && heartRateSensor != null) {
             try {
