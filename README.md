@@ -10,20 +10,20 @@
 
 本项目优先针对 OPPO Watch 做了兼容优化，但核心协议不依赖设备序列号、账户或本机配置。
 
-<p align="center">
+<p align="left">
   <img src="docs/screenshot.png" width="260" alt="心坞手表端显示 69 BPM">
 </p>
 
-<p align="center"><sub>实时 BPM、电量、广播状态与手动连接状态</sub></p>
+<p align="left"><sub>实时 BPM、电量、广播状态与手动连接状态</sub></p>
 
 <details>
 <summary><strong>查看兼容性自检完整长截图</strong></summary>
 
-<p align="center">
+<p align="left">
   <img src="docs/compatibility.png" width="320" alt="兼容性自检长截图">
 </p>
 
-<p align="center"><sub>从系统版本到后台保护，逐项检查手表端能否进行标准心率广播</sub></p>
+<p align="left"><sub>从系统版本到后台保护，逐项检查手表端能否进行标准心率广播</sub></p>
 
 </details>
 
