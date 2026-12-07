@@ -55,6 +55,8 @@ public final class HeartRateBroadcastService extends Service implements SensorEv
     private static final String CHANNEL_ID = "heart_broadcast";
     private static final int NOTIFICATION_ID = 4217;
     private static final long NOTIFICATION_INTERVAL_MILLIS = 5_000L;
+    private static final long FAST_ADVERTISING_WINDOW_MILLIS = 10_000L;
+    private static final long ADVERTISING_RESTART_DELAY_MILLIS = 120L;
     private static final long HEART_RATE_WAKE_DELAY_MILLIS = 900L;
     private static final long HEART_RATE_WAKE_RETRY_DELAY_MILLIS = 1_800L;
     private static final String OPPO_HEART_RATE_PACKAGE = "com.heytap.wearable.heartrate";
@@ -106,6 +108,7 @@ public final class HeartRateBroadcastService extends Service implements SensorEv
     private volatile String error = "";
     private volatile boolean includeDeviceNameInScanResponse = true;
     private volatile boolean resumeBroadcastOnBluetoothEnabled;
+    private boolean useFastAdvertising = true;
 
     private long lastNotificationTime;
     private int lastNotificationBpm = Integer.MIN_VALUE;
@@ -148,6 +151,30 @@ public final class HeartRateBroadcastService extends Service implements SensorEv
             if (level >= 0 && scale > 0) {
                 updateBatteryLevel(Math.round(level * 100f / scale));
             }
+        }
+    };
+
+    private final Runnable advertisingDowngradeRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!running || !advertising || !useFastAdvertising) {
+                return;
+            }
+            useFastAdvertising = false;
+            BluetoothLeAdvertiser currentAdvertiser = advertiser;
+            advertiser = null;
+            advertising = false;
+            if (currentAdvertiser != null) {
+                try {
+                    currentAdvertiser.stopAdvertising(advertiseCallback);
+                } catch (SecurityException ignored) {
+                } catch (RuntimeException ignored) {
+                }
+            }
+            mainHandler.postDelayed(
+                HeartRateBroadcastService.this::startAdvertising,
+                ADVERTISING_RESTART_DELAY_MILLIS
+            );
         }
     };
 
@@ -255,6 +282,7 @@ public final class HeartRateBroadcastService extends Service implements SensorEv
 
         running = true;
         gattReady = false;
+        useFastAdvertising = true;
         error = "";
         publish("正在启动广播");
 
@@ -780,7 +808,11 @@ public final class HeartRateBroadcastService extends Service implements SensorEv
             }
 
             AdvertiseSettings settings = new AdvertiseSettings.Builder()
-                .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_BALANCED)
+                .setAdvertiseMode(
+                    useFastAdvertising
+                        ? AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY
+                        : AdvertiseSettings.ADVERTISE_MODE_BALANCED
+                )
                 .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_HIGH)
                 .setConnectable(true)
                 .setTimeout(0)
@@ -826,6 +858,13 @@ public final class HeartRateBroadcastService extends Service implements SensorEv
             HeartBroadcastWatchdogJob.schedule(HeartRateBroadcastService.this);
             acquireWakeLock();
             publish("广播中");
+            if (useFastAdvertising) {
+                mainHandler.removeCallbacks(advertisingDowngradeRunnable);
+                mainHandler.postDelayed(
+                    advertisingDowngradeRunnable,
+                    FAST_ADVERTISING_WINDOW_MILLIS
+                );
+            }
         }
 
         @Override
@@ -1073,6 +1112,8 @@ public final class HeartRateBroadcastService extends Service implements SensorEv
 
     private void releaseResources() {
         cancelHeartRateWake();
+        mainHandler.removeCallbacks(advertisingDowngradeRunnable);
+        useFastAdvertising = true;
         if (sensorManager != null && heartRateSensor != null) {
             try {
                 sensorManager.unregisterListener(this);
