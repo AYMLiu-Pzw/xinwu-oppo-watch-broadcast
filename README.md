@@ -6,7 +6,7 @@
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3ddc84)](https://www.android.com/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-心坞（Xinwu Pulse）的 Android / Wear OS 手表端心率广播工具。  
+心坞（Xinwu Pulse）的 Android / Wear OS 手表端心率广播工具。
 它将手表心率和电量转换为标准 BLE 服务，供心坞、运动设备或其他支持标准心率服务的接收端使用。
 
 <p align="left">
@@ -77,7 +77,7 @@
 | 蓝牙广播 | 是否能被电脑搜索并连接 |
 | 后台运行 | 是否已设置电池保护 |
 
-`TYPE_HEART_RATE` 是 Android 的标准心率传感器名称。GATT 是电脑连接手表后读取和接收心率的数据服务结构。  
+`TYPE_HEART_RATE` 是 Android 的标准心率传感器名称。GATT 是电脑连接手表后读取和接收心率的数据服务结构。
 显示“当前条件满足”时，心率服务与 BLE 广播均已成功启动；息屏稳定性仍建议实际锁屏 30 秒验证。
 
 ## 安装
