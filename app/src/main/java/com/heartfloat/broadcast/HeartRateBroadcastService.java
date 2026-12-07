@@ -106,7 +106,6 @@ public final class HeartRateBroadcastService extends Service implements SensorEv
     private volatile String sensorStatus = "心率传感器：等待启动";
     private volatile String broadcastStatus = "BLE 广播：关闭";
     private volatile String error = "";
-    private volatile boolean includeDeviceNameInScanResponse = true;
     private volatile boolean resumeBroadcastOnBluetoothEnabled;
     private boolean useFastAdvertising = true;
 
@@ -158,6 +157,10 @@ public final class HeartRateBroadcastService extends Service implements SensorEv
         @Override
         public void run() {
             if (!running || !advertising || !useFastAdvertising) {
+                return;
+            }
+            if (!connectedDevices.isEmpty()) {
+                mainHandler.postDelayed(this, 5_000L);
                 return;
             }
             useFastAdvertising = false;
@@ -591,7 +594,7 @@ public final class HeartRateBroadcastService extends Service implements SensorEv
                 batterySubscribedDevices.remove(device);
                 if (running && connectedDevices.isEmpty()) {
                     mainHandler.removeCallbacks(advertisingRestoreRunnable);
-                    mainHandler.postDelayed(advertisingRestoreRunnable, 300L);
+                    mainHandler.postDelayed(advertisingRestoreRunnable, 700L);
                 }
             }
             publish(advertising ? "广播中" : "正在启动广播");
@@ -848,23 +851,9 @@ public final class HeartRateBroadcastService extends Service implements SensorEv
 
             AdvertiseData primaryData = new AdvertiseData.Builder()
                 .addServiceUuid(new ParcelUuid(HEART_RATE_SERVICE_UUID))
-                .addServiceUuid(new ParcelUuid(BATTERY_SERVICE_UUID))
-                .setIncludeDeviceName(false)
+                .setIncludeDeviceName(true)
                 .build();
-            AdvertiseData scanResponse = includeDeviceNameInScanResponse
-                ? new AdvertiseData.Builder().setIncludeDeviceName(true).build()
-                : null;
-
-            if (scanResponse == null) {
-                advertiser.startAdvertising(settings, primaryData, advertiseCallback);
-            } else {
-                advertiser.startAdvertising(
-                    settings,
-                    primaryData,
-                    scanResponse,
-                    advertiseCallback
-                );
-            }
+            advertiser.startAdvertising(settings, primaryData, advertiseCallback);
             broadcastStatus = "BLE 广播：正在启动";
             publish("正在启动标准心率广播");
         } catch (SecurityException exception) {
@@ -898,13 +887,6 @@ public final class HeartRateBroadcastService extends Service implements SensorEv
         @Override
         public void onStartFailure(int errorCode) {
             advertiser = null;
-            if (errorCode == AdvertiseCallback.ADVERTISE_FAILED_DATA_TOO_LARGE
-                && includeDeviceNameInScanResponse) {
-                includeDeviceNameInScanResponse = false;
-                Log.w(TAG, "扫描响应过大，去掉设备名后重试");
-                startAdvertising();
-                return;
-            }
             fail(
                 "BLE 广播启动失败：" + advertiseErrorName(errorCode)
                     + "（" + errorCode + "）"
@@ -1182,7 +1164,6 @@ public final class HeartRateBroadcastService extends Service implements SensorEv
         bodySensorCharacteristic = null;
         batteryLevelCharacteristic = null;
         pendingBatteryService = null;
-        includeDeviceNameInScanResponse = true;
 
         if (wakeLock != null && wakeLock.isHeld()) {
             try {

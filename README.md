@@ -36,7 +36,8 @@
 - 电量特征 `0x2A19`，支持读取和通知
 - 手表端实时显示 BPM、电量与连接状态
 - 左右横滑或点击提示，在主界面与兼容性自检页之间切换
-- 广播启动后的前 30 秒使用低延迟模式，覆盖首次扫描和重连，随后自动回到均衡广播以控制功耗
+- 连接期间维持当前广播，避免 OPPO 因反复重启广播而更换随机地址
+- 设备名与标准心率服务放在同一条可连接广播中，Windows 无需依赖扫描响应判断设备
 - 检查心率传感器、权限、GATT 服务、BLE 广播和后台保护状态
 - 前台服务持续运行，支持息屏广播
 - 蓝牙关闭后保留运行状态，重新开启后恢复
@@ -110,7 +111,7 @@
 从 [Releases](https://github.com/AYMLiu-Pzw/xinwu-oppo-watch-broadcast/releases/latest) 下载 APK，或在开启 USB 调试后执行：
 
 ```powershell
-adb install -r HeartBroadcast-0.4.23.apk
+adb install -r HeartBroadcast-0.4.25.apk
 ```
 
 首次打开时需要授予：
