@@ -81,6 +81,7 @@ public final class HeartRateBroadcastService extends Service implements SensorEv
     private BluetoothGattCharacteristic measurementCharacteristic;
     private BluetoothGattCharacteristic bodySensorCharacteristic;
     private BluetoothGattCharacteristic batteryLevelCharacteristic;
+    private BluetoothGattService pendingBatteryService;
     private PowerManager.WakeLock wakeLock;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private boolean heartRateWakeScheduled;
@@ -464,17 +465,13 @@ public final class HeartRateBroadcastService extends Service implements SensorEv
             batteryLevelCharacteristic.addDescriptor(batteryConfig);
             batteryService.addCharacteristic(batteryLevelCharacteristic);
 
-            boolean heartRateAdded = gattServer.addService(service);
-            boolean batteryAdded = gattServer.addService(batteryService);
-            if (!heartRateAdded || !batteryAdded) {
+            pendingBatteryService = batteryService;
+            if (!gattServer.addService(service)) {
                 fail("BLE 心率服务注册失败");
                 return;
             }
-            broadcastStatus = "BLE 广播：正在注册心率与电量服务";
+            broadcastStatus = "BLE 广播：正在注册心率服务";
             publish("正在创建标准 BLE 心率设备");
-            // Start advertising immediately so devices with delayed GATT
-            // callbacks do not leave the peripheral undiscoverable.
-            startAdvertising();
         } catch (SecurityException exception) {
             fail("蓝牙权限被系统拒绝：" + exception.getMessage());
         } catch (RuntimeException exception) {
@@ -490,10 +487,19 @@ public final class HeartRateBroadcastService extends Service implements SensorEv
                 return;
             }
             if (HEART_RATE_SERVICE_UUID.equals(service.getUuid())) {
+                if (pendingBatteryService == null
+                    || gattServer == null
+                    || !gattServer.addService(pendingBatteryService)) {
+                    fail("BLE 电量服务注册失败");
+                    return;
+                }
+                broadcastStatus = "BLE 广播：心率服务已注册";
+                publish("正在添加电量服务");
+            } else if (BATTERY_SERVICE_UUID.equals(service.getUuid())) {
+                pendingBatteryService = null;
                 broadcastStatus = "BLE 广播：服务已注册";
                 publish("正在启动标准心率广播");
-            } else if (BATTERY_SERVICE_UUID.equals(service.getUuid())) {
-                Log.d(TAG, "标准电池服务已注册");
+                startAdvertising();
             }
         }
 
@@ -1080,6 +1086,7 @@ public final class HeartRateBroadcastService extends Service implements SensorEv
         measurementCharacteristic = null;
         bodySensorCharacteristic = null;
         batteryLevelCharacteristic = null;
+        pendingBatteryService = null;
         includeDeviceNameInScanResponse = true;
 
         if (wakeLock != null && wakeLock.isHeld()) {
