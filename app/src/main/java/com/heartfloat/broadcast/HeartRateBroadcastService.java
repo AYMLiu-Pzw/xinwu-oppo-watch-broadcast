@@ -96,6 +96,7 @@ public final class HeartRateBroadcastService extends Service implements SensorEv
 
     private volatile boolean running;
     private volatile boolean advertising;
+    private volatile boolean gattReady;
     private volatile int bpm = -1;
     private volatile int batteryLevel = -1;
     private volatile String sensorStatus = "心率传感器：等待启动";
@@ -251,6 +252,7 @@ public final class HeartRateBroadcastService extends Service implements SensorEv
         }
 
         running = true;
+        gattReady = false;
         error = "";
         publish("正在启动广播");
 
@@ -497,6 +499,7 @@ public final class HeartRateBroadcastService extends Service implements SensorEv
                 publish("正在添加电量服务");
             } else if (BATTERY_SERVICE_UUID.equals(service.getUuid())) {
                 pendingBatteryService = null;
+                gattReady = true;
                 broadcastStatus = "BLE 广播：服务已注册";
                 publish("正在启动标准心率广播");
                 startAdvertising();
@@ -1012,6 +1015,7 @@ public final class HeartRateBroadcastService extends Service implements SensorEv
         BroadcastState.update(
             running,
             advertising,
+            gattReady,
             headline,
             sensorStatus,
             broadcastStatus,
@@ -1026,6 +1030,7 @@ public final class HeartRateBroadcastService extends Service implements SensorEv
         Log.e(TAG, message);
         running = false;
         advertising = false;
+        gattReady = false;
         releaseResources();
         error = message;
         broadcastStatus = message.startsWith("BLE")
@@ -1037,6 +1042,7 @@ public final class HeartRateBroadcastService extends Service implements SensorEv
     private void stopBroadcast(String reason) {
         running = false;
         advertising = false;
+        gattReady = false;
         releaseResources();
 
         bpm = -1;

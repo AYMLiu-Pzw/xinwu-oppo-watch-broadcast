@@ -4,6 +4,7 @@ public final class BroadcastState {
     public static final class Snapshot {
         public final boolean running;
         public final boolean advertising;
+        public final boolean gattReady;
         public final String headline;
         public final String sensor;
         public final String broadcast;
@@ -14,6 +15,7 @@ public final class BroadcastState {
         Snapshot(
             boolean running,
             boolean advertising,
+            boolean gattReady,
             String headline,
             String sensor,
             String broadcast,
@@ -23,6 +25,7 @@ public final class BroadcastState {
         ) {
             this.running = running;
             this.advertising = advertising;
+            this.gattReady = gattReady;
             this.headline = headline;
             this.sensor = sensor;
             this.broadcast = broadcast;
@@ -33,6 +36,7 @@ public final class BroadcastState {
     }
 
     private static volatile Snapshot current = new Snapshot(
+        false,
         false,
         false,
         "尚未开始广播",
@@ -53,6 +57,7 @@ public final class BroadcastState {
     static synchronized void update(
         boolean running,
         boolean advertising,
+        boolean gattReady,
         String headline,
         String sensor,
         String broadcast,
@@ -63,6 +68,7 @@ public final class BroadcastState {
         current = new Snapshot(
             running,
             advertising,
+            gattReady,
             headline,
             sensor,
             broadcast,
