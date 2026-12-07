@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">心率广播</string>
+    <string name="subtitle">标准 BLE 心率广播</string>
+    <string name="bpm_unit">BPM</string>
+    <string name="diagnostic_waiting">%1$s：等待</string>
+    <string name="subscriber_count">已订阅设备：%1$d</string>
+    <string name="footnote">标准服务 0x180D / 0x2A37\nAndroid 8+ · 佩戴手表后才能获得有效心率\n本项目与各手表厂商无关联</string>
+    <string name="capability_waiting">设备能力：等待启动</string>
+    <string name="battery_protection_off">后台运行保护：点此设置</string>
+    <string name="battery_protection_on">后台运行保护：已允许</string>
+</resources>
