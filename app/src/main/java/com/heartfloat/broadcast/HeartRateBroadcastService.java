@@ -1,5 +1,6 @@
 package com.heartfloat.broadcast;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -24,6 +25,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
@@ -489,10 +491,27 @@ public final class HeartRateBroadcastService extends Service implements SensorEv
                 return;
             }
             if (HEART_RATE_SERVICE_UUID.equals(service.getUuid())) {
-                if (pendingBatteryService == null
-                    || gattServer == null
-                    || !gattServer.addService(pendingBatteryService)) {
+                BluetoothGattServer server = gattServer;
+                if (pendingBatteryService == null || server == null) {
                     fail("BLE 电量服务注册失败");
+                    return;
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                    && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
+                        != PackageManager.PERMISSION_GRANTED) {
+                    fail("蓝牙连接权限已失效，无法注册电量服务");
+                    return;
+                }
+                try {
+                    if (!server.addService(pendingBatteryService)) {
+                        fail("BLE 电量服务注册失败");
+                        return;
+                    }
+                } catch (SecurityException exception) {
+                    fail("蓝牙连接权限已失效：" + exception.getMessage());
+                    return;
+                } catch (RuntimeException exception) {
+                    fail("BLE 电量服务注册异常：" + exception.getMessage());
                     return;
                 }
                 broadcastStatus = "BLE 广播：心率服务已注册";

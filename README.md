@@ -109,7 +109,7 @@
 从 [Releases](https://github.com/AYMLiu-Pzw/xinwu-oppo-watch-broadcast/releases/latest) 下载 APK，或在开启 USB 调试后执行：
 
 ```powershell
-adb install -r HeartBroadcast-0.4.19.apk
+adb install -r HeartBroadcast-0.4.20.apk
 ```
 
 首次打开时需要授予：

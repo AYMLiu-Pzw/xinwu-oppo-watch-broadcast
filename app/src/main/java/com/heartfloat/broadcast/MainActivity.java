@@ -700,10 +700,11 @@ public final class MainActivity extends Activity {
 
         int batteryLevel = readBatteryLevelForUi();
         if (batteryLevel >= 0) {
+            String batteryLabel = getString(R.string.battery_level, batteryLevel);
             batteryRow.setVisibility(View.VISIBLE);
             batteryGlyph.setLevel(batteryLevel);
-            batteryGlyph.setContentDescription("电量 " + batteryLevel + "%");
-            batteryText.setText("电量 " + batteryLevel + "%");
+            batteryGlyph.setContentDescription(batteryLabel);
+            batteryText.setText(batteryLabel);
         } else {
             batteryRow.setVisibility(View.GONE);
         }
@@ -823,15 +824,11 @@ public final class MainActivity extends Activity {
         int blockers = 0;
         int pending = 0;
 
-        boolean systemReady = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O;
         setDiagnostic(
             systemDiagnostic,
             "Android " + Build.VERSION.RELEASE,
-            systemReady ? Color.rgb(96, 211, 148) : Color.rgb(255, 112, 128)
+            Color.rgb(96, 211, 148)
         );
-        if (!systemReady) {
-            blockers++;
-        }
 
         boolean sensorAvailable = hasHeartRateSensor();
         setDiagnostic(
@@ -909,10 +906,14 @@ public final class MainActivity extends Activity {
         }
 
         if (blockers > 0) {
-            diagnosticSummary.setText("发现 " + blockers + " 项阻塞");
+            diagnosticSummary.setText(
+                getString(R.string.diagnostic_blockers, blockers)
+            );
             diagnosticSummary.setTextColor(Color.rgb(255, 142, 154));
         } else if (pending > 0) {
-            diagnosticSummary.setText("有 " + pending + " 项尚未确认");
+            diagnosticSummary.setText(
+                getString(R.string.diagnostic_pending, pending)
+            );
             diagnosticSummary.setTextColor(Color.rgb(240, 184, 92));
         } else {
             diagnosticSummary.setText("当前条件满足");
@@ -1036,6 +1037,8 @@ public final class MainActivity extends Activity {
     private static final class BatteryGlyphView extends View {
         private final Paint outlinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF bodyBounds = new RectF();
+        private final RectF fillBounds = new RectF();
         private int level = -1;
 
         BatteryGlyphView(Context context) {
@@ -1062,14 +1065,14 @@ public final class MainActivity extends Activity {
         protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
             float density = getResources().getDisplayMetrics().density;
-            RectF body = new RectF(
+            bodyBounds.set(
                 1.25f * density,
                 1.5f * density,
                 17.6f * density,
                 10.5f * density
             );
             float radius = 1.8f * density;
-            canvas.drawRoundRect(body, radius, radius, outlinePaint);
+            canvas.drawRoundRect(bodyBounds, radius, radius, outlinePaint);
 
             float capTop = 4.1f * density;
             float capBottom = 7.9f * density;
@@ -1098,13 +1101,18 @@ public final class MainActivity extends Activity {
             if (level > 0) {
                 float inset = 2.6f * density;
                 float available = 12.9f * density;
-                RectF fill = new RectF(
+                fillBounds.set(
                     inset,
                     2.85f * density,
                     inset + available * level / 100f,
                     9.15f * density
                 );
-                canvas.drawRoundRect(fill, 0.8f * density, 0.8f * density, fillPaint);
+                canvas.drawRoundRect(
+                    fillBounds,
+                    0.8f * density,
+                    0.8f * density,
+                    fillPaint
+                );
             }
         }
     }
